@@ -1,3 +1,4 @@
+```text
 src/
 ├── app/
 │   └── page.tsx           # Main Entry Point (State Container)
@@ -15,3 +16,4 @@ src/
 │   └── index.ts           # Globale Typen
 └── hooks/
     └── use-query-processor.ts # Custom Hook für die Business Logic
+```
