@@ -1,3 +1,4 @@
+## Architecture
 ```text
 src/
 ├── app/
