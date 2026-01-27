@@ -1,65 +1,93 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React from "react";
+import { useQueryProcessor } from "@/hooks/use-query-processor";
+import { CodeEditor } from "@/components/editor/CodeEditor";
+import { Toolbar } from "@/components/editor/Toolbar";
+
+const DEMO_DATA = JSON.stringify(
+  [
+    { id: 1, name: "Alice", role: "admin", isActive: true },
+    { id: 2, name: "Bob", role: "user", isActive: false },
+    { id: 3, name: "Charlie", role: "user", isActive: true },
+  ],
+  null,
+  2
+);
+
+export default function JsonQueryPage() {
+  const { input, setInput, query, setQuery, result } = useQueryProcessor(
+    DEMO_DATA,
+    "data.filter(u => u.isActive)"
+  );
+
+  const handleAppendQuery = (snippet: string) => {
+    // Intelligenteres Anhängen
+    if (query === "data") {
+      setQuery("data" + snippet);
+    } else {
+      setQuery((prev) => prev + snippet);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="h-screen w-full flex flex-col bg-background text-foreground p-4 overflow-hidden">
+
+      {/* Header Section */}
+      <header className="flex flex-col gap-4 mb-4 shrink-0">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">JSON Query Tool</h1>
+            <p className="text-muted-foreground text-sm">
+              Filtere und transformiere dein JSON mit JavaScript oder Lodash.
+            </p>
+          </div>
+          {/* Status Indikator */}
+          <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground">
+            {result.executionTime > 0 && <span>Exec: {result.executionTime.toFixed(2)}ms</span>}
+            <span className={result.success ? "text-green-500" : "text-red-500"}>
+              {result.success ? "Valid" : "Error"}
+            </span>
+          </div>
+        </div>
+
+        {/* Toolbar with Badges */}
+        <Toolbar onAppendQuery={handleAppendQuery} />
+      </header>
+
+      {/* Main Grid Layout - Responsive: Mobile Stack, Desktop 3-Columns */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0">
+
+        {/* COLUMN 1: INPUT */}
+        <CodeEditor
+          label="Input JSON"
+          value={input}
+          onChange={(val) => setInput(val || "")}
+          language="json"
+          metaInfo={<span>{((input.length / 1024).toFixed(2))} KB</span>}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        {/* COLUMN 2: QUERY */}
+        <CodeEditor
+          label="Query (JS)"
+          value={query}
+          onChange={(val) => setQuery(val || "")}
+          language="javascript"
+          className="border-blue-500/20 shadow-blue-500/5" // Leichter Highlight für die Mitte
+          metaInfo={<span className="text-blue-400 font-mono">variable: data</span>}
+        />
+
+        {/* COLUMN 3: OUTPUT */}
+        <CodeEditor
+          label="Output"
+          value={result.data || ""}
+          readOnly={true}
+          language="json"
+          error={result.error}
+          className={result.error ? "border-red-500/50" : ""}
+        />
+
+      </div>
+    </main>
   );
 }
