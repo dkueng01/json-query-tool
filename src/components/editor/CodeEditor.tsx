@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
-import Editor, { EditorProps } from "@monaco-editor/react";
+import type { ReactNode } from "react";
+import Editor from "@monaco-editor/react";
+import { EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface CodeEditorProps {
@@ -10,40 +12,58 @@ interface CodeEditorProps {
   language?: "json" | "javascript";
   readOnly?: boolean;
   label: string;
+  onHide: () => void;
   error?: string | null;
   className?: string;
-  metaInfo?: React.ReactNode;
+  metaInfo?: ReactNode;
+  actions?: ReactNode;
 }
 
-export const CodeEditor: React.FC<CodeEditorProps> = ({
+export function CodeEditor({
   value,
   onChange,
   language = "json",
   readOnly = false,
   label,
+  onHide,
   error,
   className,
   metaInfo,
-}) => {
+  actions,
+}: CodeEditorProps) {
   return (
-    <div className={cn("flex flex-col h-full border rounded-md overflow-hidden bg-background shadow-sm", className)}>
-      {/* Header Bar */}
-      <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+    <section aria-label={label} className={cn("flex h-full min-h-0 flex-col overflow-hidden rounded-md border bg-background shadow-sm", className)}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b bg-muted/50 px-2.5 py-1.5">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
-        </span>
-        {metaInfo && <div className="text-xs text-muted-foreground">{metaInfo}</div>}
+        </h2>
+        <div className="flex items-center gap-2">
+          {metaInfo && <div className="text-xs text-muted-foreground">{metaInfo}</div>}
+          {actions}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground"
+            onClick={onHide}
+            aria-label={`${label} ausblenden`}
+            title={`${label} ausblenden`}
+          >
+            <EyeOff aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
-      {/* Editor Area */}
-      <div className="flex-1 relative min-h-0">
+      <div className="relative min-h-0 flex-1 bg-[#1e1e1e]">
         <Editor
           height="100%"
           defaultLanguage={language}
           value={value}
           onChange={onChange}
-          theme="vs-dark" // Oder dynamisch basierend auf shadcn theme
+          theme="vs-dark"
+          loading={<span className="text-sm text-white/70">Editor wird geladen …</span>}
           options={{
+            ariaLabel: `${label} Editor`,
             readOnly,
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
@@ -54,13 +74,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           }}
         />
 
-        {/* Error Overlay (optional, unten schwebend) */}
         {error && (
-          <div className="absolute bottom-2 left-2 right-2 bg-destructive/10 border border-destructive/50 text-destructive text-xs p-2 rounded backdrop-blur-sm z-10">
-            Error: {error}
+          <div className="absolute inset-x-2 bottom-2 z-10 max-h-[50%] overflow-auto break-words rounded border border-red-400/50 bg-[#302122] p-2 text-xs text-red-200">
+            {error}
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
-};
+}

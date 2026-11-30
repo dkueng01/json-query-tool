@@ -1,9 +1,20 @@
 "use client";
 
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryProcessor } from "@/hooks/use-query-processor";
 import { CodeEditor } from "@/components/editor/CodeEditor";
-import { Toolbar } from "@/components/editor/Toolbar";
+import { QuerySnippets } from "@/components/editor/QuerySnippets";
+import { ViewControls } from "@/components/editor/ViewControls";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  DEFAULT_WORKSPACE_VIEW,
+  WORKSPACE_PANES,
+  loadWorkspaceView,
+  saveWorkspaceView,
+  type WorkspacePane,
+  type WorkspaceView,
+} from "@/lib/workspace-view";
 
 const DEMO_DATA = JSON.stringify(
   [
@@ -15,78 +26,133 @@ const DEMO_DATA = JSON.stringify(
   2
 );
 
+const LAYOUT_CLASSES = {
+  columns: "md:grid-flow-col md:auto-cols-fr md:grid-cols-none",
+  rows: "",
+  output: "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+};
+
 export default function JsonQueryPage() {
   const { input, setInput, query, setQuery, result } = useQueryProcessor(
     DEMO_DATA,
     "data.filter(u => u.isActive)"
   );
+  const [view, setView] = useState(DEFAULT_WORKSPACE_VIEW);
+  const viewTrigger = useRef<HTMLElement>(null);
 
-  const handleAppendQuery = (snippet: string) => {
-    // Intelligenteres Anhängen
-    if (query === "data") {
-      setQuery("data" + snippet);
-    } else {
-      setQuery((prev) => prev + snippet);
-    }
-  };
+  useEffect(() => {
+    setView(loadWorkspaceView());
+  }, []);
+
+  function updateView(nextView: WorkspaceView) {
+    setView(nextView);
+    saveWorkspaceView(nextView);
+  }
+
+  function setPaneVisibility(pane: WorkspacePane, visible: boolean) {
+    updateView({ ...view, panes: { ...view.panes, [pane]: visible } });
+  }
+
+  function hidePane(pane: WorkspacePane) {
+    viewTrigger.current?.focus();
+    setPaneVisibility(pane, false);
+  }
+
+  const { panes } = view;
+  const paneCount = Object.values(panes).filter(Boolean).length;
+  const layout = view.layout === "output" && (!panes.output || paneCount < 2) ? "columns" : view.layout;
 
   return (
-    <main className="h-screen w-full flex flex-col bg-background text-foreground p-4 overflow-hidden">
-
-      {/* Header Section */}
-      <header className="flex flex-col gap-4 mb-4 shrink-0">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">JSON Query Tool</h1>
-            <p className="text-muted-foreground text-sm">
-              Filtere und transformiere dein JSON mit JavaScript oder Lodash.
-            </p>
-          </div>
-          {/* Status Indikator */}
-          <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground">
-            {result.executionTime > 0 && <span>Exec: {result.executionTime.toFixed(2)}ms</span>}
-            <span className={result.success ? "text-green-500" : "text-red-500"}>
-              {result.success ? "Valid" : "Error"}
-            </span>
-          </div>
+    <main aria-label="JSON-Arbeitsbereich" className="flex h-dvh w-full flex-col gap-3 bg-background p-3 text-foreground md:p-4">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div hidden={!view.showIntro}>
+          <h1 className="text-lg font-semibold tracking-tight">JSON Query Tool</h1>
+          <p className="text-xs text-muted-foreground">Filtere und transformiere JSON mit JavaScript oder Lodash.</p>
         </div>
 
-        {/* Toolbar with Badges */}
-        <Toolbar onAppendQuery={handleAppendQuery} />
+        <div className="ml-auto flex items-center gap-3">
+          <div role="status" className="flex items-center gap-2 text-xs font-medium">
+            <span className={cn("flex items-center gap-1.5", result.success ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+              {result.success ? "Gültig" : "Fehler"}
+            </span>
+            {result.executionTime > 0 && (
+              <span title="Ausführungszeit" className="font-mono text-muted-foreground">
+                {result.executionTime.toFixed(2)} ms
+              </span>
+            )}
+          </div>
+
+          <ViewControls
+            view={view}
+            onLayoutChange={(layout) => updateView({ ...view, layout })}
+            onPaneChange={setPaneVisibility}
+            onIntroChange={(showIntro) => updateView({ ...view, showIntro })}
+            triggerRef={viewTrigger}
+          />
+        </div>
       </header>
 
-      {/* Main Grid Layout - Responsive: Mobile Stack, Desktop 3-Columns */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {paneCount === 0 && (
+          <div className="grid flex-1 place-content-center justify-items-center gap-3 rounded-md border border-dashed p-6 text-center">
+            <p className="text-sm text-muted-foreground">Alle Codefenster sind ausgeblendet.</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                viewTrigger.current?.focus();
+                updateView({ ...view, panes: DEFAULT_WORKSPACE_VIEW.panes });
+              }}
+            >
+              Alle Fenster einblenden
+            </Button>
+          </div>
+        )}
 
-        {/* COLUMN 1: INPUT */}
-        <CodeEditor
-          label="Input JSON"
-          value={input}
-          onChange={(val) => setInput(val || "")}
-          language="json"
-          metaInfo={<span>{((input.length / 1024).toFixed(2))} KB</span>}
-        />
+        <div
+          className={cn(
+            "min-h-0 flex-1 auto-rows-[minmax(16rem,1fr)] grid-cols-1 gap-3",
+            paneCount > 0 ? "grid" : "hidden",
+            LAYOUT_CLASSES[layout],
+            layout === "output" && (paneCount === 3 ? "md:grid-rows-[repeat(2,minmax(13rem,1fr))]" : "md:grid-rows-[minmax(16rem,1fr)]")
+          )}
+        >
+          <div className="min-h-0 min-w-0" hidden={!panes.input}>
+            <CodeEditor
+              label={WORKSPACE_PANES.input}
+              value={input}
+              onChange={(value) => setInput(value ?? "")}
+              onHide={() => hidePane("input")}
+              metaInfo={<span>{(input.length / 1024).toFixed(2)} KB</span>}
+            />
+          </div>
 
-        {/* COLUMN 2: QUERY */}
-        <CodeEditor
-          label="Query (JS)"
-          value={query}
-          onChange={(val) => setQuery(val || "")}
-          language="javascript"
-          className="border-blue-500/20 shadow-blue-500/5" // Leichter Highlight für die Mitte
-          metaInfo={<span className="text-blue-400 font-mono">variable: data</span>}
-        />
+          <div className="min-h-0 min-w-0" hidden={!panes.query}>
+            <CodeEditor
+              label={WORKSPACE_PANES.query}
+              value={query}
+              onChange={(value) => setQuery(value ?? "")}
+              onHide={() => hidePane("query")}
+              language="javascript"
+              className="border-blue-500/20"
+              metaInfo={<code title="JSON-Eingabe in der Query" className="text-blue-700 dark:text-blue-300">data</code>}
+              actions={<QuerySnippets onApply={(apply) => setQuery((current) => apply(current.trim() || "data"))} />}
+            />
+          </div>
 
-        {/* COLUMN 3: OUTPUT */}
-        <CodeEditor
-          label="Output"
-          value={result.data || ""}
-          readOnly={true}
-          language="json"
-          error={result.error}
-          className={result.error ? "border-red-500/50" : ""}
-        />
-
+          <div className={cn("min-h-0 min-w-0", layout === "output" && "md:col-start-2 md:row-span-full")} hidden={!panes.output}>
+            <CodeEditor
+              label={WORKSPACE_PANES.output}
+              value={result.data ?? ""}
+              onHide={() => hidePane("output")}
+              readOnly
+              error={result.error}
+              className={result.error ? "border-destructive/50" : undefined}
+            />
+          </div>
+        </div>
       </div>
     </main>
   );
