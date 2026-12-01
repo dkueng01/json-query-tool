@@ -5,6 +5,7 @@ import { useQueryProcessor } from "@/hooks/use-query-processor";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { QuerySnippets } from "@/components/editor/QuerySnippets";
 import { ViewControls } from "@/components/editor/ViewControls";
+import { JsonToolsMenu } from "@/components/JsonToolsMenu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -70,7 +71,7 @@ export default function JsonQueryPage() {
           <p className="text-xs text-muted-foreground">Filtere und transformiere JSON mit JavaScript oder Lodash.</p>
         </div>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           <div role="status" className="flex items-center gap-2 text-xs font-medium">
             <span className={cn("flex items-center gap-1.5", result.success ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
@@ -83,13 +84,16 @@ export default function JsonQueryPage() {
             )}
           </div>
 
-          <ViewControls
-            view={view}
-            onLayoutChange={(layout) => updateView({ ...view, layout })}
-            onPaneChange={setPaneVisibility}
-            onIntroChange={(showIntro) => updateView({ ...view, showIntro })}
-            triggerRef={viewTrigger}
-          />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ViewControls
+              view={view}
+              onLayoutChange={(layout) => updateView({ ...view, layout })}
+              onPaneChange={setPaneVisibility}
+              onIntroChange={(showIntro) => updateView({ ...view, showIntro })}
+              triggerRef={viewTrigger}
+            />
+            <JsonToolsMenu currentTool="query" />
+          </div>
         </div>
       </header>
 
