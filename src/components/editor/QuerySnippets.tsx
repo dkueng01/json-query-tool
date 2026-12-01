@@ -1,4 +1,6 @@
 import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const snippets = [
   { label: "IDs extrahieren", apply: (query: string) => `${query}.map(x => x.id)` },
@@ -11,22 +13,24 @@ const snippets = [
 
 export function QuerySnippets({ onApply }: { onApply: (apply: (query: string) => string) => void }) {
   return (
-    <label className="relative inline-flex">
-      <select
-        aria-label="Query-Snippet einfügen"
-        className="h-6 w-[4.75rem] cursor-pointer appearance-none rounded border bg-background pl-1.5 pr-4 text-xs text-foreground hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        value=""
-        onChange={(event) => {
-          const snippet = snippets.find(({ label }) => label === event.currentTarget.value);
-          if (snippet) onApply(snippet.apply);
-        }}
-      >
-        <option value="" disabled>Snippets</option>
-        {snippets.map(({ label }) => (
-          <option key={label} value={label}>{label}</option>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          aria-label="Snippets für die Query"
+          className="cursor-pointer data-[state=open]:bg-accent"
+        >
+          Snippets
+          <ChevronDown aria-hidden="true" className="opacity-60" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {snippets.map(({ label, apply }) => (
+          <DropdownMenuItem key={label} onSelect={() => onApply(apply)}>{label}</DropdownMenuItem>
         ))}
-      </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
-    </label>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

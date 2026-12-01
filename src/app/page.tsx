@@ -38,7 +38,7 @@ export default function JsonQueryPage() {
     "data.filter(u => u.isActive)"
   );
   const [view, setView] = useState(DEFAULT_WORKSPACE_VIEW);
-  const viewTrigger = useRef<HTMLElement>(null);
+  const viewTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setView(loadWorkspaceView());
