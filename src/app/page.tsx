@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryProcessor } from "@/hooks/use-query-processor";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { QuerySnippets } from "@/components/editor/QuerySnippets";
+import { ResizableGrid } from "@/components/editor/ResizableGrid";
 import { ViewControls } from "@/components/editor/ViewControls";
 import { JsonToolsMenu } from "@/components/JsonToolsMenu";
 import { Button } from "@/components/ui/button";
@@ -26,12 +27,6 @@ const DEMO_DATA = JSON.stringify(
   null,
   2
 );
-
-const LAYOUT_CLASSES = {
-  columns: "md:grid-flow-col md:auto-cols-fr md:grid-cols-none",
-  rows: "",
-  output: "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
-};
 
 export default function JsonQueryPage() {
   const { input, setInput, query, setQuery, result } = useQueryProcessor(
@@ -59,9 +54,7 @@ export default function JsonQueryPage() {
     setPaneVisibility(pane, false);
   }
 
-  const { panes } = view;
-  const paneCount = Object.values(panes).filter(Boolean).length;
-  const layout = view.layout === "output" && (!panes.output || paneCount < 2) ? "columns" : view.layout;
+  const hasVisiblePanes = Object.values(view.panes).some(Boolean);
 
   return (
     <main aria-label="JSON-Arbeitsbereich" className="flex h-dvh w-full flex-col gap-3 bg-background p-3 text-foreground md:p-4">
@@ -87,7 +80,7 @@ export default function JsonQueryPage() {
           <div className="flex items-center gap-2 sm:gap-3">
             <ViewControls
               view={view}
-              onLayoutChange={(layout) => updateView({ ...view, layout })}
+              onLayoutChange={(layout) => updateView({ ...view, layout, sizes: {} })}
               onPaneChange={setPaneVisibility}
               onIntroChange={(showIntro) => updateView({ ...view, showIntro })}
               triggerRef={viewTrigger}
@@ -98,7 +91,7 @@ export default function JsonQueryPage() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {paneCount === 0 && (
+        {!hasVisiblePanes && (
           <div className="grid flex-1 place-content-center justify-items-center gap-3 rounded-md border border-dashed p-6 text-center">
             <p className="text-sm text-muted-foreground">Alle Codefenster sind ausgeblendet.</p>
             <Button
@@ -115,48 +108,43 @@ export default function JsonQueryPage() {
           </div>
         )}
 
-        <div
-          className={cn(
-            "min-h-0 flex-1 auto-rows-[minmax(16rem,1fr)] grid-cols-1 gap-3",
-            paneCount > 0 ? "grid" : "hidden",
-            LAYOUT_CLASSES[layout],
-            layout === "output" && (paneCount === 3 ? "md:grid-rows-[repeat(2,minmax(13rem,1fr))]" : "md:grid-rows-[minmax(16rem,1fr)]")
-          )}
-        >
-          <div className="min-h-0 min-w-0" hidden={!panes.input}>
-            <CodeEditor
-              label={WORKSPACE_PANES.input}
-              value={input}
-              onChange={(value) => setInput(value ?? "")}
-              onHide={() => hidePane("input")}
-              metaInfo={<span>{(input.length / 1024).toFixed(2)} KB</span>}
-            />
-          </div>
-
-          <div className="min-h-0 min-w-0" hidden={!panes.query}>
-            <CodeEditor
-              label={WORKSPACE_PANES.query}
-              value={query}
-              onChange={(value) => setQuery(value ?? "")}
-              onHide={() => hidePane("query")}
-              language="javascript"
-              className="border-blue-500/20"
-              metaInfo={<code title="JSON-Eingabe in der Query" className="text-blue-700 dark:text-blue-300">data</code>}
-              actions={<QuerySnippets onApply={(apply) => setQuery((current) => apply(current.trim() || "data"))} />}
-            />
-          </div>
-
-          <div className={cn("min-h-0 min-w-0", layout === "output" && "md:col-start-2 md:row-span-full")} hidden={!panes.output}>
-            <CodeEditor
-              label={WORKSPACE_PANES.output}
-              value={result.data ?? ""}
-              onHide={() => hidePane("output")}
-              readOnly
-              error={result.error}
-              className={result.error ? "border-destructive/50" : undefined}
-            />
-          </div>
-        </div>
+        <ResizableGrid
+          view={view}
+          onSizesChange={(sizes) => updateView({ ...view, sizes })}
+          content={{
+            input: (
+              <CodeEditor
+                label={WORKSPACE_PANES.input}
+                value={input}
+                onChange={(value) => setInput(value ?? "")}
+                onHide={() => hidePane("input")}
+                metaInfo={<span>{(input.length / 1024).toFixed(2)} KB</span>}
+              />
+            ),
+            query: (
+              <CodeEditor
+                label={WORKSPACE_PANES.query}
+                value={query}
+                onChange={(value) => setQuery(value ?? "")}
+                onHide={() => hidePane("query")}
+                language="javascript"
+                className="border-blue-500/20"
+                metaInfo={<code title="JSON-Eingabe in der Query" className="text-blue-700 dark:text-blue-300">data</code>}
+                actions={<QuerySnippets onApply={(apply) => setQuery((current) => apply(current.trim() || "data"))} />}
+              />
+            ),
+            output: (
+              <CodeEditor
+                label={WORKSPACE_PANES.output}
+                value={result.data ?? ""}
+                onHide={() => hidePane("output")}
+                readOnly
+                error={result.error}
+                className={result.error ? "border-destructive/50" : undefined}
+              />
+            ),
+          }}
+        />
       </div>
     </main>
   );
