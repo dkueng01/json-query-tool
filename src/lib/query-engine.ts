@@ -4,6 +4,7 @@ export type QueryResult = {
   success: boolean;
   data: string | null;
   error: string | null;
+  errorKind?: "invalid-json";
   executionTime: number;
 };
 
@@ -26,7 +27,8 @@ export function executeQuery(
       return {
         success: false,
         data: null,
-        error: "Invalid JSON Input: " + (e as Error).message,
+        error: (e as Error).message,
+        errorKind: "invalid-json",
         executionTime: 0,
       };
     }

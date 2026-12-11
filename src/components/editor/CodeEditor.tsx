@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Editor from "@monaco-editor/react";
 import { EyeOff } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export function CodeEditor({
   metaInfo,
   actions,
 }: CodeEditorProps) {
+  const { common } = useLanguage();
   return (
     <section aria-label={label} className={cn("flex h-full min-h-0 flex-col overflow-hidden rounded-md border bg-background shadow-sm", className)}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b bg-muted/50 px-2.5 py-1.5">
@@ -46,8 +48,8 @@ export function CodeEditor({
             size="icon-xs"
             className="text-muted-foreground"
             onClick={onHide}
-            aria-label={`${label} ausblenden`}
-            title={`${label} ausblenden`}
+            aria-label={common.hidePane(label)}
+            title={common.hidePane(label)}
           >
             <EyeOff aria-hidden="true" />
           </Button>
@@ -61,9 +63,9 @@ export function CodeEditor({
           value={value}
           onChange={onChange}
           theme="vs-dark"
-          loading={<span className="text-sm text-white/70">Editor wird geladen …</span>}
+          loading={<span className="text-sm text-white/70">{common.loadingEditor}</span>}
           options={{
-            ariaLabel: `${label} Editor`,
+            ariaLabel: common.editorLabel(label),
             readOnly,
             minimap: { enabled: false },
             scrollBeyondLastLine: false,

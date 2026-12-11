@@ -1,17 +1,20 @@
 import { ChevronDown } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const snippets = [
-  { label: "IDs extrahieren", apply: (query: string) => `${query}.map(x => x.id)` },
-  { label: "Aktive Einträge filtern", apply: (query: string) => `${query}.filter(x => x.isActive)` },
-  { label: "Eintrag mit ID 1 finden", apply: (query: string) => `${query}.find(x => x.id === 1)` },
-  { label: "Nach Datum sortieren", apply: (query: string) => `${query}.sort((a,b) => new Date(b.date) - new Date(a.date))` },
-  { label: "Nach Kategorie gruppieren (Lodash)", apply: (query: string) => `_.groupBy(${query}, 'category')` },
-  { label: "Array abflachen", apply: (query: string) => `${query}.flat()` },
-];
+  { id: "ids", apply: (query: string) => `${query}.map(x => x.id)` },
+  { id: "active", apply: (query: string) => `${query}.filter(x => x.isActive)` },
+  { id: "find", apply: (query: string) => `${query}.find(x => x.id === 1)` },
+  { id: "sort", apply: (query: string) => `${query}.sort((a,b) => new Date(b.date) - new Date(a.date))` },
+  { id: "group", apply: (query: string) => `_.groupBy(${query}, 'category')` },
+  { id: "flatten", apply: (query: string) => `${query}.flat()` },
+] as const;
 
 export function QuerySnippets({ onApply }: { onApply: (apply: (query: string) => string) => void }) {
+  const { messages } = useLanguage();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -19,16 +22,15 @@ export function QuerySnippets({ onApply }: { onApply: (apply: (query: string) =>
           type="button"
           variant="outline"
           size="xs"
-          aria-label="Snippets für die Query"
           className="cursor-pointer data-[state=open]:bg-accent"
         >
-          Snippets
+          {messages.snippets}
           <ChevronDown aria-hidden="true" className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {snippets.map(({ label, apply }) => (
-          <DropdownMenuItem key={label} onSelect={() => onApply(apply)}>{label}</DropdownMenuItem>
+        {snippets.map(({ id, apply }) => (
+          <DropdownMenuItem key={id} onSelect={() => onApply(apply)}>{messages.snippetNames[id]}</DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

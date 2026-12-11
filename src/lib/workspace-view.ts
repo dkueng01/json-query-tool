@@ -1,10 +1,6 @@
-export const WORKSPACE_PANES = {
-  input: "Input JSON",
-  query: "Query (JS)",
-  output: "Output",
-};
+export const WORKSPACE_PANES = ["input", "query", "output"] as const;
 
-export type WorkspacePane = keyof typeof WORKSPACE_PANES;
+export type WorkspacePane = (typeof WORKSPACE_PANES)[number];
 export type WorkspaceLayout = "columns" | "rows" | "output";
 export type WorkspaceSizeGroup = "columns" | "rows" | "outputColumns" | "outputRows";
 export type WorkspaceTrack = WorkspacePane | "editors";
